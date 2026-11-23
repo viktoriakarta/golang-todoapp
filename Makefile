@@ -3,16 +3,18 @@ export
 
 export PROJECT_ROOT=$(shell pwd)
 
+
 env-up:
 	@docker compose up -d todoapp-postgres
 
 env-down:
 	@docker compose down todoapp-postgres 
+
 env-cleanup:
 	@read -p "Очитить все volume файлы окружения? Опасность утери данных.[y/N]:" ans; \
 	if [ "$$ans" = "y" ]; then \
-		docker compose down todoapp-postgres && \
-		sudo rm -rf -- ./out/pgdata && \
+		docker compose down todoapp-postgres port-forwarder && \
+		sudo rm -rf -- ${PROJECT_ROOT}/out/pgdata && \
 		echo "Файлы окружения очищены"; \
 	else \
 		echo "Очистка окружения отменена"; \
@@ -31,8 +33,10 @@ migrate-create:
 
 migrate-up:
 	@make migrate-action action=up
+
 migrate-down:
 	@make migrate-action action=down
+
 migrate-action:
 	@if [ -z "$(action)" ]; then \
 		echo "Отсутствует необходимый параметр action.Пример: make migrate-action action=up 1"; \
@@ -45,5 +49,11 @@ migrate-action:
 
 env-port-forward:
 	@docker compose up -d port-forwarder
+
 env-port-close:
 	@docker compose down port-forwarder
+
+todoapp-run:
+	@export LOGGER_FOLDER=${PROJECT_ROOT}/out/logs && \
+	export POSTGRES_HOST=localhost && \
+	go run ${PROJECT_ROOT}/cmd/todoapp/main.go
